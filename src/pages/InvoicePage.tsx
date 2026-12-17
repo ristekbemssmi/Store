@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import bemLogo from "@/assets/logo-bem-ssmi.svg";
 import { ORDER_STATUS_META, formatRupiah, formatShortDateTime } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
@@ -54,7 +55,7 @@ export function InvoicePage() {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <img
-              src="/images/logo-bem-ssmi.svg"
+              src={bemLogo}
               alt="Logo BEM SSMI"
               style={{ width: 46, height: 46, objectFit: "contain" }}
             />

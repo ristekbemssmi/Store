@@ -20,29 +20,31 @@ export function AccountPage() {
   const [zip, setZip] = useState("");
   const [fullAddr, setFullAddr] = useState("");
 
-  if (!currentUser) {
-    return <Navigate to="/login?next=/akun" replace />;
-  }
-
   const myOrders = useMemo(
     () =>
-      db.orders.filter(
-        (o) =>
-          o.user_id === currentUser.id ||
-          o.customer_email.toLowerCase() === currentUser.email.toLowerCase(),
-      ),
+      currentUser
+        ? db.orders.filter(
+            (o) =>
+              o.user_id === currentUser.id ||
+              o.customer_email.toLowerCase() === currentUser.email.toLowerCase(),
+          )
+        : [],
     [db.orders, currentUser],
   );
 
   const myAddresses = useMemo(
-    () => db.addresses.filter((a) => a.user_id === currentUser.id),
-    [db.addresses, currentUser.id],
+    () => (currentUser ? db.addresses.filter((a) => a.user_id === currentUser.id) : []),
+    [db.addresses, currentUser],
   );
 
   const wishlistProducts = useMemo(
     () => db.products.filter((p) => p.is_active && wishlistIds.includes(p.id)),
     [db.products, wishlistIds],
   );
+
+  if (!currentUser) {
+    return <Navigate to="/login?next=/akun" replace />;
+  }
 
   const handleSaveAddr = (e: React.FormEvent) => {
     e.preventDefault();

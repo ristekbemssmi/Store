@@ -64,10 +64,14 @@ export function calculateShippingOptions(
       id: `${svc.code}::${svc.service}`,
       code: svc.code,
       service: svc.service,
-      etd: svc.etd,
+      etd: svc.code === "PICKUP" ? svc.etd : "Belum Tersedia",
       cost,
       weight_kg: weightKg,
-      desc: svc.desc,
+      desc:
+        svc.code === "PICKUP"
+          ? svc.desc
+          : "Pengiriman ekspedisi kurir saat ini belum tersedia",
+      available: svc.code === "PICKUP",
     });
   }
   return options;

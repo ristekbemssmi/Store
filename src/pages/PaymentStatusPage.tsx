@@ -80,17 +80,14 @@ export function PaymentStatusPage() {
 
         {order.status === "pending_payment" && dokuTx ? (
           <div className="soft-panel" style={{ margin: "22px 0" }}>
-            <h3 className="card-heading">
-              Selesaikan Pembayaran via DOKU ({(dokuTx.mode || "simulator").toUpperCase()})
-            </h3>
+            <h3 className="card-heading">Selesaikan Pembayaran via QRIS DOKU</h3>
             <p className="panel-copy" style={{ marginBottom: 16 }}>
-              Klik tombol di bawah untuk membuka halaman pembayaran DOKU (Virtual Account, QRIS,
-              E-Wallet, Retail, Kartu Kredit). Batas waktu pembayaran:{" "}
-              <strong>{dokuTx.expired_at}</strong>.
+              Klik tombol di bawah untuk membuka kode QRIS DOKU. Metode pembayaran bank lainnya saat
+              ini belum tersedia. Batas waktu pembayaran: <strong>{dokuTx.expired_at}</strong>.
             </p>
             <div className="action-row">
               <Link to={`/doku-simulator/${order.invoice_number}`} className="btn btn-primary btn-lg">
-                <CreditCard size={17} aria-hidden="true" /> Lanjutkan ke Halaman Bayar DOKU
+                <CreditCard size={17} aria-hidden="true" /> Bayar dengan QRIS DOKU
               </Link>
               <button
                 type="button"

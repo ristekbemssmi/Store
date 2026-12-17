@@ -240,6 +240,7 @@ export interface ShippingOption {
   cost: number;
   weight_kg: number;
   desc: string;
+  available: boolean;
 }
 
 export interface PersistedDatabase {

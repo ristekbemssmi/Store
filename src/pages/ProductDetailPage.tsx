@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Heart, MessageSquare, ShieldCheck, ShoppingCart, Star, Truck, Zap } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ProductCard } from "@/components/ProductCard";
 import { discountPercent, formatRupiah, formatShortDateTime } from "@/lib/format";
-import { INDONESIAN_PROVINCES, calculateShippingOptions } from "@/lib/shipping";
 import { useStore } from "@/lib/store";
 
 export function ProductDetailPage() {
@@ -19,7 +19,6 @@ export function ProductDetailPage() {
   const [activeImage, setActiveImage] = useState("");
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
-  const [shipProvince, setShipProvince] = useState("Jawa Barat");
   const [revName, setRevName] = useState(currentUser?.name || "");
   const [revRating, setRevRating] = useState(5);
   const [revComment, setRevComment] = useState("");
@@ -65,12 +64,6 @@ export function ProductDetailPage() {
   const disc = discountPercent(activePrice, activeCompare);
   const wishlisted = isWishlisted(product.id);
 
-  const shipEstimates = calculateShippingOptions(
-    shipProvince,
-    product.weight_grams * qty,
-    activePrice * qty,
-  ).slice(0, 4);
-
   const related = db.products
     .filter((p) => p.is_active && p.id !== product.id && p.category_id === product.category_id)
     .slice(0, 4);
@@ -102,24 +95,59 @@ export function ProductDetailPage() {
       </div>
 
       <div className="detail-grid">
-        <div className="card gallery-card">
-          <div className="gallery-main">
-            <img src={activeImage || product.image_url} alt={product.name} />
-          </div>
-          {product.images.length > 1 && (
-            <div className="gallery-thumbs">
-              {product.images.map((img) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  className={`thumb-btn ${activeImage === img.image_url ? "active" : ""}`}
-                  onClick={() => setActiveImage(img.image_url)}
-                >
-                  <img src={img.image_url} alt={img.alt_text} />
-                </button>
-              ))}
+        <div className="detail-left-col">
+          <div className="card gallery-card">
+            <div className="gallery-main">
+              <AnimatePresence mode="wait" initial={false}>
+                <m.img
+                  key={activeImage || product.image_url}
+                  src={activeImage || product.image_url}
+                  alt={product.name}
+                  initial={{ opacity: 0, scale: 0.975 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.985 }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                />
+              </AnimatePresence>
             </div>
-          )}
+            {product.images.length > 1 && (
+              <div className="gallery-thumbs">
+                {product.images.map((img) => (
+                  <button
+                    key={img.id}
+                    type="button"
+                    className={`thumb-btn ${activeImage === img.image_url ? "active" : ""}`}
+                    onClick={() => setActiveImage(img.image_url)}
+                  >
+                    <img src={img.image_url} alt={img.alt_text} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card" style={{ padding: "16px 18px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+              <Truck size={15} aria-hidden="true" />
+              <strong style={{ fontSize: 13.5, color: "var(--ink)" }}>
+                Pengambilan &amp; Pengiriman
+              </strong>
+            </div>
+            <div style={{ display: "grid", gap: 8 }}>
+              <div className="estimate-row" style={{ gap: 12 }}>
+                <span style={{ fontSize: 13 }}>
+                  <strong>Sekretariat BEM SSMI</strong> (Gedung PKM Lt. 2)
+                </span>
+                <span className="badge badge-green" style={{ flexShrink: 0 }}>
+                  Gratis · Tersedia
+                </span>
+              </div>
+              <div className="estimate-row" style={{ gap: 12, opacity: 0.72 }}>
+                <span style={{ fontSize: 13 }}>Ekspedisi Kurir (JNE, J&amp;T, SiCepat, GoSend)</span>
+                <span className="badge badge-slate">Belum Tersedia</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="card">
@@ -244,7 +272,7 @@ export function ProductDetailPage() {
               onClick={() => handleAdd(false)}
               disabled={activeStock <= 0}
             >
-              Beli Langsung (DOKU)
+              Beli Langsung (QRIS DOKU)
             </button>
             <button
               type="button"
@@ -256,44 +284,29 @@ export function ProductDetailPage() {
             </button>
           </div>
 
-          <div className="soft-panel" style={{ marginTop: 18 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-              <strong style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13.5, color: "var(--ink)" }}>
-                <Truck size={15} aria-hidden="true" /> Estimasi Ongkos Kirim
-              </strong>
-              <select
-                className="form-control select-compact"
-                value={shipProvince}
-                onChange={(e) => setShipProvince(e.target.value)}
-              >
-                {INDONESIAN_PROVINCES.map((prov) => (
-                  <option key={prov.name} value={prov.name}>
-                    {prov.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="shipping-estimate-list">
-              {shipEstimates.map((opt) => (
-                <div key={opt.id} className="estimate-row">
-                  <span>
-                    <strong>{opt.code}</strong> {opt.service} ({opt.etd})
-                  </span>
-                  <strong>{opt.cost === 0 ? "Gratis" : formatRupiah(opt.cost)}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--muted)" }}>
-            <ShieldCheck size={16} aria-hidden="true" />
-            <span>Garansi resmi BEM SSMI &amp; verifikasi transaksi DOKU Checkout v1</span>
+          <div
+            className="soft-panel"
+            style={{
+              marginTop: 4,
+              padding: "12px 14px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              flexWrap: "wrap",
+            }}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>Pembayaran khusus via <strong>QRIS DOKU</strong></span>
+            </span>
+            <span className="mini-note">Tukar ukuran maks. 3 hari</span>
           </div>
         </div>
       </div>
 
       {/* Description & Specs + Reviews */}
-      <div className="grid-2" style={{ marginTop: 24, alignItems: "start" }}>
+      <div className="grid-2" style={{ marginTop: 8, alignItems: "start" }}>
         <div className="card">
           <h2 className="card-heading">Deskripsi &amp; Spesifikasi Produk</h2>
           <p className="detail-description" style={{ whiteSpace: "pre-line" }}>

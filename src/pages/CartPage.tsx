@@ -106,29 +106,15 @@ export function CartPage() {
               <span>Subtotal</span>
               <span className="navy">{formatRupiah(cartSummary.subtotal)}</span>
             </div>
-            <p className="summary-note">Ongkos kirim dan kode promo dihitung saat checkout.</p>
+            <p className="summary-note">
+              Pengambilan di Sekretariat BEM SSMI · Pembayaran via QRIS DOKU. Kode voucher dapat dimasukkan saat checkout.
+            </p>
             <Link to="/checkout" className="btn btn-primary btn-lg btn-block">
               Lanjut ke Checkout DOKU
             </Link>
             <Link to="/katalog" className="btn btn-outline btn-block" style={{ marginTop: 10 }}>
               Tambah Produk Lain
             </Link>
-
-            {db.vouchers.length > 0 && (
-              <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
-                <strong className="mini-note" style={{ display: "block", marginBottom: 8 }}>
-                  Voucher Tersedia:
-                </strong>
-                {db.vouchers
-                  .filter((v) => v.is_active)
-                  .slice(0, 3)
-                  .map((v) => (
-                    <div key={v.id} className="mini-note" style={{ marginBottom: 4 }}>
-                      • <strong>{v.code}</strong> — {v.title}
-                    </div>
-                  ))}
-              </div>
-            )}
           </div>
         </div>
       ) : (

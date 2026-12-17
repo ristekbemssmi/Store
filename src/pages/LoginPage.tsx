@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ShieldCheck, User } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useStore } from "@/lib/store";
 
@@ -38,7 +37,7 @@ export function LoginPage() {
           Masuk ke Akun
         </h1>
         <p style={{ margin: "0 0 20px", color: "var(--muted)", fontSize: 14 }}>
-          Masuk untuk kelola pesanan, wishlist, dan alamat pengiriman.
+          Masuk untuk kelola pesanan, wishlist, dan alamat Anda.
         </p>
 
         {error && (
@@ -56,7 +55,7 @@ export function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@mahasiswa.id"
+              placeholder="nama@bemssmi.com"
             />
           </div>
           <div className="form-group">
@@ -75,42 +74,6 @@ export function LoginPage() {
             Masuk
           </button>
         </form>
-
-        <div className="soft-panel" style={{ marginTop: 20 }}>
-          <div
-            style={{
-              fontFamily: "var(--font-condensed)",
-              fontSize: 13,
-              fontWeight: 700,
-              color: "var(--navy-title)",
-              marginBottom: 8,
-            }}
-          >
-            Akun demo (klik untuk isi otomatis)
-          </div>
-          <div style={{ display: "grid", gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => {
-                setEmail("budi@mahasiswa.id");
-                setPassword("Mahasiswa2026!");
-              }}
-            >
-              <User size={15} aria-hidden="true" /> Pelanggan: budi@mahasiswa.id
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => {
-                setEmail("admin@bemssmi.id");
-                setPassword("AdminBemSSMI2026!");
-              }}
-            >
-              <ShieldCheck size={15} aria-hidden="true" /> Admin Toko: admin@bemssmi.id
-            </button>
-          </div>
-        </div>
 
         <p style={{ textAlign: "center", margin: "16px 0 0", fontSize: 14, color: "var(--muted)" }}>
           Belum punya akun?{" "}

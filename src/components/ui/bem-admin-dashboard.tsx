@@ -64,6 +64,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import bemLogo from "@/assets/logo-bem-ssmi.svg";
 import { buildDokuDiagnostics } from "@/lib/doku";
 import {
   BACK,
@@ -147,12 +148,16 @@ export interface BemOrder {
 
 export interface BemProduct {
   id: number;
+  category_id?: number;
   sku: string;
   name: string;
   slug: string;
   category_name: string;
+  short_desc?: string;
+  description?: string;
   price: number;
   compare_at_price: number | null;
+  weight_grams?: number;
   stock: number;
   sold_count: number;
   image_url: string;
@@ -160,6 +165,32 @@ export interface BemProduct {
   is_flash_sale: boolean;
   is_featured: boolean;
   variant_count: number;
+}
+
+export interface BemProductDraft {
+  id?: number;
+  category_id: number;
+  name: string;
+  sku: string;
+  price: number;
+  compare_at_price: number | null;
+  stock: number;
+  weight_grams: number;
+  image_url: string;
+  short_desc: string;
+  description: string;
+  is_active: boolean;
+  is_flash_sale: boolean;
+  variant_name: string;
+  variant_values: string;
+}
+
+export interface BemVoucherDraft {
+  code: string;
+  title: string;
+  discount_type: "percent" | "fixed";
+  discount_value: number;
+  min_purchase: number;
 }
 
 export interface BemDokuTx {
@@ -237,6 +268,7 @@ export interface BemDashboardPayload {
   >;
   orders: BemOrder[];
   products: BemProduct[];
+  categories?: { id: number; name: string }[];
   doku_txs: BemDokuTx[];
   vouchers: BemVoucher[];
   notices: {
@@ -315,7 +347,7 @@ const DAYPARTS = ["00:00 – 08:00", "08:00 – 12:00", "12:00 – 16:00", "16:0
 const DAYPART_SHORT = ["00–08", "08–12", "12–16", "16–24"];
 
 const PALETTE_OPTS: { id: CorbelPalette; label: string; sw: string[] }[] = [
-  { id: "bemssmi", label: "BEM SSMI (Navy & Emas)", sw: ["#1E2E50", "#324879", "#F4E06D", "#F1F5FF"] },
+  { id: "bemssmi", label: "Nautical Parchment (BEM SSMI)", sw: ["#0d4a7c", "#f4e4bc", "#2e6f2c", "#23303d"] },
   { id: "ocean", label: "Ocean", sw: ["#173f5f", "#9fcbef", "#9fdce0", "#8fc6d6"] },
   { id: "sage", label: "Sage", sw: ["#234a3a", "#bfe0c4", "#ece2a8", "#e9c9a7"] },
   { id: "pastel", label: "Pastel", sw: ["#a9d2f1", "#a7e1ca", "#f1e08f", "#f6b4a3"] },
@@ -456,7 +488,7 @@ function Segmented<T extends string>({
       role={tabs ? "tablist" : "group"}
       aria-label={label}
       onKeyDown={onKey}
-      className="cb-well relative inline-grid auto-cols-fr grid-flow-col rounded-full p-[3px]"
+      className="relative inline-grid auto-cols-fr grid-flow-col rounded-full border-2 border-[#23303d] bg-[#e3c98c] p-[3px] shadow-[0_3px_0_#082f52] [.cb[data-theme=dark]_&]:border-[var(--cb-rim)] [.cb[data-theme=dark]_&]:bg-[var(--cb-glass)]"
     >
       <span
         className="pointer-events-none absolute inset-y-[3px] left-[3px]"
@@ -611,7 +643,7 @@ function PillTabs<T extends string>({
   return (
     <nav
       aria-label={label}
-      className="cb-noscroll min-w-0 max-w-full overflow-x-auto rounded-full bg-[var(--cb-glass)] shadow-[inset_0_0_0_1px_var(--cb-rim)]"
+      className="cb-noscroll min-w-0 max-w-full overflow-x-auto rounded-full border border-[#23303d]/20 bg-[#e3c98c]/70 [.cb[data-theme=dark]_&]:border-[var(--cb-rim)] [.cb[data-theme=dark]_&]:bg-[var(--cb-glass-2)]"
     >
       <div ref={track} className="relative flex w-max gap-0.5 p-1">
         {labelRow(false)}
@@ -1522,9 +1554,9 @@ const DashboardView = memo(function DashboardView({
         <div className="cb-noscroll max-sm:w-full max-sm:overflow-x-auto max-sm:[&>div]:w-full max-sm:[&_button]:px-2 max-sm:[&_button]:text-[11.5px]">
           <Segmented tabs label="Kanal penjualan" items={SCOPES} value={scope} onChange={setScope} />
         </div>
-        <p className="cb-canvas-sub flex items-center gap-1.5 text-[12.5px] max-md:hidden">
+        <p className="cb-canvas-sub flex items-center gap-1.5 text-[12.5px] font-semibold max-md:hidden">
           <Clock size={15} aria-hidden="true" />
-          Data SQLite Real-Time • Mode DOKU: {data.store.doku_mode.toUpperCase()}
+          Data Toko Real-Time • Pembayaran QRIS DOKU
         </p>
         <div className="flex gap-2 max-sm:w-full">
           <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}>
@@ -1609,7 +1641,7 @@ const DashboardView = memo(function DashboardView({
 
           <Land
             i={1}
-            className="cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[700px]:grid @[700px]:grid-cols-2 @[700px]:items-center @[700px]:gap-x-6 @[1100px]:col-span-4 @[1100px]:flex"
+            className="cb-tile cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[700px]:grid @[700px]:grid-cols-2 @[700px]:items-center @[700px]:gap-x-6 @[1100px]:col-span-4 @[1100px]:flex"
             label="Performa Toko"
           >
             <header className="mb-3.5 flex min-h-8 items-center @[700px]:col-span-2">
@@ -2203,16 +2235,334 @@ function OrderSheet({
   );
 }
 
+const PRODUCT_IMAGE_PRESETS = [
+  { label: "Hoodie Kabinet", value: "/images/products/hoodie-bem-2026.png" },
+  { label: "Jaket Varsity", value: "/images/products/varsity-bem.png" },
+  { label: "Kaos Combed", value: "/images/products/kaos-ssmi.png" },
+  { label: "Polo Resmi", value: "/images/products/polo-bem.png" },
+  { label: "Lanyard & Card Holder", value: "/images/products/lanyard-ssmi.png" },
+  { label: "Tumbler Stainless", value: "/images/products/tumbler-ssmi.png" },
+  { label: "Totebag Kanvas", value: "/images/products/totebag-ssmi.png" },
+  { label: "Backpack Tech 22L", value: "/images/products/backpack-tech.png" },
+  { label: "TWS Studio ANC", value: "/images/products/tws-studio.png" },
+  { label: "Deskmat XL", value: "/images/products/deskmat-xl.png" },
+  { label: "Buku & Planner", value: "/images/products/buku-modul.png" },
+  { label: "Tiket Seminar", value: "/images/products/tiket-semnas.png" },
+];
+
+function ProductSheet({
+  open,
+  editing,
+  categories,
+  onClose,
+  onSaveProduct,
+}: {
+  open: boolean;
+  editing: BemProduct | null;
+  categories: { id: number; name: string }[];
+  onClose: () => void;
+  onSaveProduct: (draft: BemProductDraft) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [categoryId, setCategoryId] = useState<number>(categories[0]?.id || 1);
+  const [sku, setSku] = useState("");
+  const [price, setPrice] = useState(99000);
+  const [compareAt, setCompareAt] = useState<string>("");
+  const [stock, setStock] = useState(25);
+  const [weightGrams, setWeightGrams] = useState(300);
+  const [imageUrl, setImageUrl] = useState("/images/products/kaos-ssmi.png");
+  const [shortDesc, setShortDesc] = useState("");
+  const [description, setDescription] = useState("");
+  const [variantName, setVariantName] = useState("Ukuran");
+  const [variantValues, setVariantValues] = useState("M, L, XL");
+  const [isActive, setIsActive] = useState(true);
+  const [isFlashSale, setIsFlashSale] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    if (editing) {
+      setName(editing.name);
+      setCategoryId(editing.category_id || categories[0]?.id || 1);
+      setSku(editing.sku);
+      setPrice(editing.price);
+      setCompareAt(editing.compare_at_price ? String(editing.compare_at_price) : "");
+      setStock(editing.stock);
+      setWeightGrams(editing.weight_grams || 300);
+      setImageUrl(editing.image_url || "/images/products/kaos-ssmi.png");
+      setShortDesc(editing.short_desc || "");
+      setDescription(editing.description || "");
+      setVariantName("");
+      setVariantValues("");
+      setIsActive(editing.is_active);
+      setIsFlashSale(editing.is_flash_sale);
+    } else {
+      setName("");
+      setCategoryId(categories[0]?.id || 1);
+      setSku(`BEM-NEW-${String(Math.floor(100 + Math.random() * 899))}`);
+      setPrice(125000);
+      setCompareAt("150000");
+      setStock(30);
+      setWeightGrams(300);
+      setImageUrl("/images/products/hoodie-bem-2026.png");
+      setShortDesc("");
+      setDescription("");
+      setVariantName("Ukuran");
+      setVariantValues("M, L, XL");
+      setIsActive(true);
+      setIsFlashSale(false);
+    }
+  }, [open, editing, categories]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !sku.trim()) return;
+    setSaving(true);
+    try {
+      await onSaveProduct({
+        id: editing?.id,
+        category_id: Number(categoryId),
+        name: name.trim(),
+        sku: sku.trim().toUpperCase(),
+        price: Math.max(0, Number(price) || 0),
+        compare_at_price: compareAt.trim() ? Math.max(0, Number(compareAt) || 0) : null,
+        stock: Math.max(0, Number(stock) || 0),
+        weight_grams: Math.max(50, Number(weightGrams) || 250),
+        image_url: imageUrl.trim() || "/images/products/kaos-ssmi.png",
+        short_desc: shortDesc.trim() || name.trim(),
+        description: description.trim() || shortDesc.trim() || name.trim(),
+        is_active: isActive,
+        is_flash_sale: isFlashSale,
+        variant_name: variantName.trim(),
+        variant_values: variantValues.trim(),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={editing ? `Edit Produk · ${editing.sku}` : "Tambah Produk Baru"}
+      footer={
+        <>
+          <button type="button" className="cb-btn cb-btn-ghost cb-btn-sm" onClick={onClose}>
+            Batal
+          </button>
+          <button
+            type="submit"
+            form="admin-product-form"
+            className="cb-btn cb-btn-ink cb-btn-sm"
+            disabled={saving}
+          >
+            {saving ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Simpan Produk"}
+          </button>
+        </>
+      }
+    >
+      <form id="admin-product-form" onSubmit={handleSubmit} className="grid gap-3.5">
+        <label className="grid gap-1">
+          <span className="cb-muted text-xs font-semibold">Nama Produk *</span>
+          <input
+            className="cb-input"
+            required
+            placeholder="Misal: Windbreaker Resmi BEM SSMI"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1">
+            <span className="cb-muted text-xs font-semibold">Kategori</span>
+            <select
+              className="cb-input"
+              value={categoryId}
+              onChange={(e) => setCategoryId(Number(e.target.value))}
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1">
+            <span className="cb-muted text-xs font-semibold">Kode SKU *</span>
+            <input
+              className="cb-input font-mono"
+              required
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1">
+            <span className="cb-muted text-xs font-semibold">Harga Jual (Rp) *</span>
+            <input
+              type="number"
+              className="cb-input"
+              required
+              min={1000}
+              value={price}
+              onChange={(e) => setPrice(Number(e.target.value))}
+            />
+          </label>
+          <label className="grid gap-1">
+            <span className="cb-muted text-xs font-semibold">Harga Coret (Opsional)</span>
+            <input
+              type="number"
+              className="cb-input"
+              placeholder="Kosongkan jika tidak diskon"
+              value={compareAt}
+              onChange={(e) => setCompareAt(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1">
+            <span className="cb-muted text-xs font-semibold">Stok *</span>
+            <input
+              type="number"
+              className="cb-input"
+              required
+              min={0}
+              value={stock}
+              onChange={(e) => setStock(Number(e.target.value))}
+            />
+          </label>
+          <label className="grid gap-1">
+            <span className="cb-muted text-xs font-semibold">Berat (gram)</span>
+            <input
+              type="number"
+              className="cb-input"
+              min={50}
+              value={weightGrams}
+              onChange={(e) => setWeightGrams(Number(e.target.value))}
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-2">
+          <span className="cb-muted text-xs font-semibold">Gambar Produk</span>
+          <div className="flex items-center gap-3">
+            <img
+              src={imageUrl || "/images/products/kaos-ssmi.png"}
+              alt="Preview"
+              className="h-14 w-14 flex-none rounded-xl border-2 border-[var(--cb-rim)] bg-[var(--cb-surface)] object-cover"
+            />
+            <div className="grid flex-1 gap-1.5">
+              <select
+                className="cb-input"
+                value={PRODUCT_IMAGE_PRESETS.some((p) => p.value === imageUrl) ? imageUrl : ""}
+                onChange={(e) => {
+                  if (e.target.value) setImageUrl(e.target.value);
+                }}
+              >
+                <option value="">Pilih gambar preset atau isi URL manual...</option>
+                {PRODUCT_IMAGE_PRESETS.map((preset) => (
+                  <option key={preset.value} value={preset.value}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="cb-input text-xs"
+                placeholder="/images/products/... atau https://..."
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <label className="grid gap-1">
+          <span className="cb-muted text-xs font-semibold">Ringkasan Singkat *</span>
+          <input
+            className="cb-input"
+            required
+            placeholder="Kalimat singkat 1 baris di detail produk"
+            value={shortDesc}
+            onChange={(e) => setShortDesc(e.target.value)}
+          />
+        </label>
+
+        <label className="grid gap-1">
+          <span className="cb-muted text-xs font-semibold">Deskripsi Lengkap</span>
+          <textarea
+            rows={3}
+            className="cb-input min-h-[78px]"
+            placeholder="Detail bahan, keunggulan produk, dan kelengkapan..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+
+        {!editing && (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="grid gap-1">
+              <span className="cb-muted text-xs font-semibold">Nama Varian (Opsional)</span>
+              <input
+                className="cb-input"
+                placeholder="Misal: Ukuran / Warna"
+                value={variantName}
+                onChange={(e) => setVariantName(e.target.value)}
+              />
+            </label>
+            <label className="grid gap-1">
+              <span className="cb-muted text-xs font-semibold">Opsi (pisahkan koma)</span>
+              <input
+                className="cb-input"
+                placeholder="M, L, XL"
+                value={variantValues}
+                onChange={(e) => setVariantValues(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-4 pt-1">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+            />
+            Tampilkan di Storefront (Aktif)
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
+            <input
+              type="checkbox"
+              checked={isFlashSale}
+              onChange={(e) => setIsFlashSale(e.target.checked)}
+            />
+            Masukkan Flash Sale
+          </label>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
 /* =========================================================================
-   Products View (Live Inventory + Quick Toggles)
+   Products View (Live Inventory + Add/Edit + Quick Toggles)
    ========================================================================= */
 function ProductsView({
   products,
   onToggle,
+  onAddProduct,
+  onEditProduct,
   onResetDemo,
 }: {
   products: BemProduct[];
   onToggle: (id: number, field: "is_active" | "is_flash_sale") => Promise<void>;
+  onAddProduct: () => void;
+  onEditProduct: (p: BemProduct) => void;
   onResetDemo: () => void;
 }) {
   const [q, setQ] = useState("");
@@ -2250,8 +2600,11 @@ function ProductsView({
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
+        <button type="button" onClick={onAddProduct} className="cb-btn cb-btn-ink cb-btn-sm">
+          <Plus size={15} aria-hidden="true" /> Tambah Produk
+        </button>
         <button type="button" onClick={onResetDemo} className="cb-btn cb-btn-sm">
-          <RefreshCw size={14} aria-hidden="true" /> Pulihkan Data Demo
+          <RefreshCw size={14} aria-hidden="true" /> Reset Data Default
         </button>
       </div>
 
@@ -2334,6 +2687,13 @@ function ProductsView({
                       >
                         {p.is_active ? "Aktif" : "Arsip"}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => onEditProduct(p)}
+                        className="cb-btn cb-btn-sm h-7 px-2.5 text-xs"
+                      >
+                        Edit
+                      </button>
                       <Link
                         to={`/produk/${p.slug}`}
                         className="cb-btn cb-btn-sm h-7 px-2.5 text-xs"
@@ -2359,18 +2719,41 @@ function DokuView({
   txs,
   vouchers,
   store,
+  onSaveVoucher,
   toast,
 }: {
   txs: BemDokuTx[];
   vouchers: BemVoucher[];
   store: BemDashboardPayload["store"];
+  onSaveVoucher?: (draft: BemVoucherDraft) => void;
   toast: (t: string) => void;
 }) {
-  const dokuMode = store.doku_mode;
   const [diagOut, setDiagOut] = useState<string>(
-    'Klik "Uji Signature HMAC-SHA256" untuk memverifikasi Digest SHA-256 dan Signature DOKU Checkout v1.',
+    'Klik "Uji Signature HMAC-SHA256" untuk memverifikasi Digest SHA-256 dan Signature QRIS DOKU Checkout v1.',
   );
   const [testing, setTesting] = useState(false);
+  const [showVoucherForm, setShowVoucherForm] = useState(false);
+  const [vCode, setVCode] = useState("");
+  const [vTitle, setVTitle] = useState("");
+  const [vType, setVType] = useState<"percent" | "fixed">("percent");
+  const [vValue, setVValue] = useState(10);
+  const [vMin, setVMin] = useState(50000);
+
+  const handleAddVoucher = (e: FormEvent) => {
+    e.preventDefault();
+    if (!vCode.trim() || !vTitle.trim()) return;
+    onSaveVoucher?.({
+      code: vCode.trim().toUpperCase(),
+      title: vTitle.trim(),
+      discount_type: vType,
+      discount_value: Math.max(1, Number(vValue) || 10),
+      min_purchase: Math.max(0, Number(vMin) || 0),
+    });
+    setVCode("");
+    setVTitle("");
+    setShowVoucherForm(false);
+    toast("Kode voucher disimpan (hanya dipakai manual saat checkout)");
+  };
 
   const runSigTest = async () => {
     setTesting(true);
@@ -2411,7 +2794,7 @@ function DokuView({
                 <ShieldCheck size={18} aria-hidden="true" /> Diagnostik Kriptografi DOKU
               </h2>
               <p className="cb-faint text-[12.5px]">
-                Mode Aktif: <b>{dokuMode.toUpperCase()}</b> · Checkout API v1
+                Kanal Aktif: <b>QRIS DOKU</b> · Bank VA &amp; lainnya belum tersedia
               </p>
             </div>
             <button
@@ -2429,13 +2812,85 @@ function DokuView({
           </pre>
         </Land>
 
-        <Land i={1} className="cb-pane grid gap-3 p-5" label="Voucher Promo Aktif">
+        <Land i={1} className="cb-pane grid gap-3 p-5" label="Voucher Promo (Khusus Input Checkout)">
           <header className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-              <Ticket size={18} aria-hidden="true" /> Voucher Promo Aktif
-            </h2>
-            <span className="cb-btn cb-btn-sm">DOKU Checkout v1</span>
+            <div>
+              <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+                <Ticket size={18} aria-hidden="true" /> Kelola Kode Voucher
+              </h2>
+              <p className="cb-faint text-[12px]">
+                Disembunyikan dari halaman depan, tetap aktif saat diinput pembeli di checkout.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowVoucherForm((v) => !v)}
+              className="cb-btn cb-btn-ink cb-btn-sm shrink-0"
+            >
+              <Plus size={14} aria-hidden="true" /> Buat Voucher
+            </button>
           </header>
+          {showVoucherForm && (
+            <form
+              onSubmit={handleAddVoucher}
+              className="grid gap-2.5 rounded-[14px] border border-[var(--cb-line-2)] bg-[var(--cb-surface)] p-3"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  className="cb-input font-mono uppercase"
+                  required
+                  placeholder="KODE (mis: BEMHMT15)"
+                  value={vCode}
+                  onChange={(e) => setVCode(e.target.value)}
+                />
+                <input
+                  className="cb-input"
+                  required
+                  placeholder="Keterangan voucher"
+                  value={vTitle}
+                  onChange={(e) => setVTitle(e.target.value)}
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <select
+                  className="cb-input"
+                  value={vType}
+                  onChange={(e) => setVType(e.target.value as "percent" | "fixed")}
+                >
+                  <option value="percent">Persen (%)</option>
+                  <option value="fixed">Nominal (Rp)</option>
+                </select>
+                <input
+                  type="number"
+                  className="cb-input"
+                  min={1}
+                  placeholder="Nilai"
+                  value={vValue}
+                  onChange={(e) => setVValue(Number(e.target.value))}
+                />
+                <input
+                  type="number"
+                  className="cb-input"
+                  min={0}
+                  placeholder="Min. Belanja"
+                  value={vMin}
+                  onChange={(e) => setVMin(Number(e.target.value))}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowVoucherForm(false)}
+                  className="cb-btn cb-btn-ghost cb-btn-sm"
+                >
+                  Batal
+                </button>
+                <button type="submit" className="cb-btn cb-btn-ink cb-btn-sm">
+                  Simpan Voucher
+                </button>
+              </div>
+            </form>
+          )}
           <ul className="m-0 grid list-none gap-2.5 p-0">
             {vouchers.map((v) => (
               <li
@@ -2682,6 +3137,8 @@ export default function BemAdminDashboard({
   initialData,
   onSaveOrder,
   onToggleProduct,
+  onSaveProduct,
+  onSaveVoucher,
   onSaveStore,
   onResetDemo,
   onLogout,
@@ -2692,6 +3149,8 @@ export default function BemAdminDashboard({
     payload: { status: BemOrderStatus; tracking_number: string; notes: string },
   ) => void | Promise<void>;
   onToggleProduct?: (id: number, field: "is_active" | "is_flash_sale") => void | Promise<void>;
+  onSaveProduct?: (draft: BemProductDraft) => void | Promise<void>;
+  onSaveVoucher?: (draft: BemVoucherDraft) => void;
   onSaveStore?: (patch: Partial<BemDashboardPayload["store"]>) => void | Promise<void>;
   onResetDemo?: () => void;
   onLogout?: () => void;
@@ -2704,6 +3163,8 @@ export default function BemAdminDashboard({
   useEffect(() => {
     setData(initialData);
   }, [initialData]);
+  const [productModalOpen, setProductModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<BemProduct | null>(null);
   const [theme, setTheme] = useState<CorbelTheme>(() => {
     try {
       return (localStorage.getItem("bem_cb_theme") as CorbelTheme) || "light";
@@ -2876,7 +3337,7 @@ export default function BemAdminDashboard({
               <m.nav
                 aria-label="Navigasi cepat admin"
                 data-cb-bell=""
-                className="relative flex gap-1 rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[16px]"
+                className="relative flex gap-1 rounded-full border-2 border-[#e3c98c]/55 bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_14px_30px_-10px_rgba(4,25,46,0.55)] lg:flex-col lg:p-2"
                 initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.55, ease: EXPO, delay: 0.06 }}
@@ -2990,18 +3451,20 @@ export default function BemAdminDashboard({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: EXPO }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-full border border-[var(--cb-rim)] bg-gradient-to-b from-white via-[#FFFDF2] to-[#F4E06D]/85 px-3.5 py-1.5 text-[#19243A] shadow-[0_10px_28px_-14px_rgba(30,46,80,0.22)] backdrop-blur-md [.cb[data-theme=dark]_&]:bg-none [.cb[data-theme=dark]_&]:bg-[var(--cb-glass)] [.cb[data-theme=dark]_&]:text-[var(--cb-text)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-full border-2 border-[#23303d] bg-[#f4e4bc] px-5 py-2.5 text-[#23303d] shadow-[0_5px_0_#082f52] [.cb[data-theme=dark]_&]:border-[var(--cb-rim)] [.cb[data-theme=dark]_&]:bg-[var(--cb-glass)] [.cb[data-theme=dark]_&]:text-[var(--cb-text)]">
                 <button
                   type="button"
                   onClick={() => go("dashboard")}
-                  className="inline-flex min-w-0 items-center gap-2.5 rounded-full py-0.5 pl-1 pr-2 text-left"
+                  className="inline-flex min-w-0 items-center gap-3 rounded-full py-0.5 pl-0.5 pr-2 text-left"
                 >
-                  <img
-                    src="/images/logo-bem-ssmi.svg"
-                    alt="Logo BEM SSMI"
-                    className="h-8 w-8 flex-none object-contain drop-shadow-sm"
-                  />
-                  <span className="truncate text-[14px] font-bold tracking-[-0.02em]">
+                  <span className="grid h-10 w-10 flex-none place-items-center rounded-full border-[1.5px] border-[#23303d] bg-[#fffdf7] p-1">
+                    <img
+                      src={bemLogo}
+                      alt="Logo BEM SSMI"
+                      className="h-full w-full object-contain"
+                    />
+                  </span>
+                  <span className="truncate font-['Fredoka',sans-serif] text-[16px] font-bold tracking-[-0.01em]">
                     BEM SSMI
                   </span>
                 </button>
@@ -3068,7 +3531,7 @@ export default function BemAdminDashboard({
             >
               <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-6 gap-y-3 max-md:mb-4">
                 <RiseTitle key={view} text={PAGES[view].label} />
-                <div className="ml-auto inline-flex h-[34px] items-center gap-2 rounded-full bg-[var(--cb-mint)] pl-3 pr-3.5 text-[13px] font-semibold text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line)] [.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)]">
+                <div className="ml-auto inline-flex h-[34px] items-center gap-2 rounded-full border-2 border-[#23303d] bg-[#f4e4bc] pl-3 pr-3.5 text-[13px] font-bold text-[#23303d] shadow-[0_3px_0_#082f52] [.cb[data-theme=dark]_&]:border-[var(--cb-rim)] [.cb[data-theme=dark]_&]:bg-[var(--cb-glass)] [.cb[data-theme=dark]_&]:text-[var(--cb-text)]">
                   <span className="cb-ping relative h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true" />
                   <span>{data.counts.active_products} produk aktif</span>
                   <span className="opacity-50">·</span>
@@ -3091,6 +3554,14 @@ export default function BemAdminDashboard({
                     <ProductsView
                       products={data.products}
                       onToggle={handleToggleProduct}
+                      onAddProduct={() => {
+                        setEditingProduct(null);
+                        setProductModalOpen(true);
+                      }}
+                      onEditProduct={(p) => {
+                        setEditingProduct(p);
+                        setProductModalOpen(true);
+                      }}
                       onResetDemo={() => onResetDemo?.()}
                     />
                   )}
@@ -3099,6 +3570,7 @@ export default function BemAdminDashboard({
                       txs={data.doku_txs}
                       vouchers={data.vouchers}
                       store={data.store}
+                      onSaveVoucher={onSaveVoucher}
                       toast={toast}
                     />
                   )}
@@ -3121,6 +3593,24 @@ export default function BemAdminDashboard({
             order={data.orders.find((o) => o.invoice_number === openInvoice) ?? null}
             onClose={() => setOpenInvoice(null)}
             onSaveOrder={handleSaveOrder}
+          />
+
+          <ProductSheet
+            open={productModalOpen}
+            editing={editingProduct}
+            categories={data.categories || [{ id: 1, name: "Apparel & Jaket" }]}
+            onClose={() => {
+              setProductModalOpen(false);
+              setEditingProduct(null);
+            }}
+            onSaveProduct={async (draft) => {
+              if (onSaveProduct) {
+                await onSaveProduct(draft);
+              }
+              setProductModalOpen(false);
+              setEditingProduct(null);
+              toast(draft.id ? "Produk diperbarui" : "Produk baru berhasil ditambahkan");
+            }}
           />
 
           <div

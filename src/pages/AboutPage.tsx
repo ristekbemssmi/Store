@@ -30,17 +30,15 @@ export function AboutPage() {
             <CreditCard size={18} aria-hidden="true" /> Pembayaran DOKU
           </h3>
           <p className="mini-note" style={{ margin: 0, lineHeight: 1.6 }}>
-            Mendukung QRIS instan, Virtual Account BCA/Mandiri/BNI/BRI, dompet digital, dan kartu
-            debit/kredit terverifikasi HMAC-SHA256.
+            Pembayaran saat ini hanya tersedia melalui <strong>QRIS DOKU</strong> (Scan instan lewat GoPay, OVO, DANA, ShopeePay, dan Mobile Banking). Transfer bank Virtual Account dan kartu belum tersedia.
           </p>
         </div>
         <div className="card">
           <h3 className="card-heading">
-            <Truck size={18} aria-hidden="true" /> Pengiriman &amp; Ambil Gratis
+            <Truck size={18} aria-hidden="true" /> Pengambilan di Sekretariat
           </h3>
           <p className="mini-note" style={{ margin: 0, lineHeight: 1.6 }}>
-            Bisa dikirim ke seluruh Indonesia (JNE, J&amp;T, SiCepat, AnterAja, GoSend) atau diambil
-            gratis ongkir langsung di Sekretariat BEM Lt. 2.
+            Pesanan diambil gratis langsung di Sekretariat BEM SSMI Lt. 2. Layanan pengiriman kurir/ekspedisi saat ini belum tersedia.
           </p>
         </div>
         <div className="card">

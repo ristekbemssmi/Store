@@ -11,7 +11,9 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import bemLogo from "@/assets/logo-bem-ssmi.svg";
 import { formatRupiah } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
@@ -40,6 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setMobileSearchOpen(false);
     setSearchFocused(false);
     setCartOpen(false);
   }, [location.pathname, location.search, setCartOpen]);
@@ -49,6 +52,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       if (e.key === "Escape") {
         setCartOpen(false);
         setMobileMenuOpen(false);
+        setMobileSearchOpen(false);
         setSearchFocused(false);
       }
     };
@@ -82,7 +86,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="pill-navbar">
           <Link to="/" className="pill-brand">
             <span className="pill-brand-logo-wrap">
-              <img src="/images/logo-bem-ssmi.svg" alt="Logo BEM SSMI" className="pill-brand-logo" />
+              <img src={bemLogo} alt="Logo BEM SSMI" className="pill-brand-logo" />
             </span>
             <span className="pill-brand-text">
               <span className="pill-brand-name">BEM SSMI</span>
@@ -133,32 +137,42 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   aria-label="Cari produk"
                 />
               </form>
-              {searchFocused && searchQuery.trim().length >= 2 && (
-                <div className="search-dropdown open" id="search-dropdown">
-                  {searchMatches.length > 0 ? (
-                    searchMatches.map((p) => (
-                      <Link
-                        key={p.id}
-                        to={`/produk/${p.slug}`}
-                        className="suggest-item"
-                        onClick={() => setSearchFocused(false)}
-                      >
-                        <img src={p.image_url} alt={p.name} />
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--ink)" }}>{p.name}</div>
-                          <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                            {p.category_name} · {formatRupiah(p.price)}
+              <AnimatePresence>
+                {searchFocused && searchQuery.trim().length >= 2 && (
+                  <m.div
+                    key="desktop-search-dd"
+                    initial={{ opacity: 0, y: -6, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4, scale: 0.985 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="search-dropdown open"
+                    id="search-dropdown"
+                  >
+                    {searchMatches.length > 0 ? (
+                      searchMatches.map((p) => (
+                        <Link
+                          key={p.id}
+                          to={`/produk/${p.slug}`}
+                          className="suggest-item"
+                          onClick={() => setSearchFocused(false)}
+                        >
+                          <img src={p.image_url} alt={p.name} />
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--ink)" }}>{p.name}</div>
+                            <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                              {p.category_name} · {formatRupiah(p.price)}
+                            </div>
                           </div>
-                        </div>
-                      </Link>
-                    ))
-                  ) : (
-                    <div style={{ padding: "12px 14px", fontSize: 13, color: "var(--muted)" }}>
-                      Tidak ada produk cocok untuk "{searchQuery.trim()}"
-                    </div>
-                  )}
-                </div>
-              )}
+                        </Link>
+                      ))
+                    ) : (
+                      <div style={{ padding: "12px 14px", fontSize: 13, color: "var(--muted)" }}>
+                        Tidak ada produk cocok untuk "{searchQuery.trim()}"
+                      </div>
+                    )}
+                  </m.div>
+                )}
+              </AnimatePresence>
             </div>
 
             <button
@@ -179,9 +193,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
               aria-label="Keranjang"
             >
               <ShoppingCart size={16} aria-hidden="true" />
-              <span className="cart-badge" id="header-cart-count">
+              <m.span
+                key={cartSummary.total_qty}
+                initial={{ scale: 0.72 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 520, damping: 22 }}
+                className="cart-badge"
+                id="header-cart-count"
+              >
                 {cartSummary.total_qty}
-              </span>
+              </m.span>
             </button>
 
             {currentUser ? (
@@ -220,91 +241,119 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {mobileSearchOpen && (
-          <div style={{ marginTop: 8 }}>
-            <form
-              onSubmit={submitSearch}
-              style={{
-                display: "flex",
-                gap: 8,
-                background: "var(--parchment)",
-                padding: 8,
-                borderRadius: 14,
-                border: "2px solid var(--ink)",
-                boxShadow: "0 4px 0 var(--ocean-shadow)",
-              }}
+        <AnimatePresence>
+          {mobileSearchOpen && (
+            <m.div
+              key="mobile-search-panel"
+              initial={{ opacity: 0, y: -8, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.985 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              style={{ marginTop: 8, pointerEvents: "auto" }}
             >
-              <input
-                type="search"
-                className="form-control"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari hoodie, lanyard, tiket seminar..."
-                autoFocus
-              />
-              <button type="submit" className="btn btn-primary btn-sm">
-                Cari
-              </button>
-            </form>
-          </div>
-        )}
+              <form
+                onSubmit={submitSearch}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  background: "var(--parchment)",
+                  padding: 8,
+                  borderRadius: 14,
+                  border: "2px solid var(--ink)",
+                  boxShadow: "0 4px 0 var(--ocean-shadow)",
+                }}
+              >
+                <input
+                  type="search"
+                  className="form-control"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari hoodie, lanyard, tiket seminar..."
+                  autoFocus
+                />
+                <button type="submit" className="btn btn-primary btn-sm" style={{ flexShrink: 0 }}>
+                  Cari
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setMobileSearchOpen(false)}
+                  aria-label="Tutup pencarian"
+                  style={{ minWidth: 38, minHeight: 38, padding: "6px 8px", flexShrink: 0 }}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </form>
+            </m.div>
+          )}
+        </AnimatePresence>
 
-        {mobileMenuOpen && (
-          <div className="pill-mobile-drawer">
-            <nav aria-label="Menu Mobile" className="mobile-drawer-links">
-              <Link
-                to="/"
-                className={`mobile-drawer-link ${location.pathname === "/" ? "active" : ""}`}
-              >
-                <Home size={16} aria-hidden="true" /> Beranda
-              </Link>
-              <Link
-                to="/katalog"
-                className={`mobile-drawer-link ${location.pathname === "/katalog" && !isFlashActive ? "active" : ""}`}
-              >
-                <LayoutGrid size={16} aria-hidden="true" /> Katalog Produk
-              </Link>
-              <Link to="/katalog?flash=1" className={`mobile-drawer-link ${isFlashActive ? "active" : ""}`}>
-                <Zap size={16} aria-hidden="true" /> Flash Sale
-              </Link>
-              <Link
-                to="/lacak-pesanan"
-                className={`mobile-drawer-link ${location.pathname === "/lacak-pesanan" ? "active" : ""}`}
-              >
-                <Truck size={16} aria-hidden="true" /> Lacak Pesanan
-              </Link>
-              <Link
-                to="/tentang"
-                className={`mobile-drawer-link ${location.pathname === "/tentang" ? "active" : ""}`}
-              >
-                <Store size={16} aria-hidden="true" /> Tentang &amp; Bantuan
-              </Link>
-            </nav>
-            <div className="mobile-drawer-footer">
-              {currentUser ? (
-                <>
-                  <Link to="/akun" className="btn btn-outline btn-sm" style={{ flex: 1 }}>
-                    <UserIcon size={15} aria-hidden="true" /> {currentUser.name.split(" ")[0]}
-                  </Link>
-                  {currentUser.role === "admin" && (
-                    <Link to="/admin" className="btn btn-primary btn-sm" style={{ flex: 1 }}>
-                      Panel Admin
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <m.div
+              key="mobile-drawer-panel"
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="pill-mobile-drawer"
+            >
+              <nav aria-label="Menu Mobile" className="mobile-drawer-links">
+                <Link
+                  to="/"
+                  className={`mobile-drawer-link ${location.pathname === "/" ? "active" : ""}`}
+                >
+                  <Home size={16} aria-hidden="true" /> Beranda
+                </Link>
+                <Link
+                  to="/katalog"
+                  className={`mobile-drawer-link ${location.pathname === "/katalog" && !isFlashActive ? "active" : ""}`}
+                >
+                  <LayoutGrid size={16} aria-hidden="true" /> Katalog Produk
+                </Link>
+                <Link to="/katalog?flash=1" className={`mobile-drawer-link ${isFlashActive ? "active" : ""}`}>
+                  <Zap size={16} aria-hidden="true" /> Flash Sale
+                </Link>
+                <Link
+                  to="/lacak-pesanan"
+                  className={`mobile-drawer-link ${location.pathname === "/lacak-pesanan" ? "active" : ""}`}
+                >
+                  <Truck size={16} aria-hidden="true" /> Lacak Pesanan
+                </Link>
+                <Link
+                  to="/tentang"
+                  className={`mobile-drawer-link ${location.pathname === "/tentang" ? "active" : ""}`}
+                >
+                  <Store size={16} aria-hidden="true" /> Tentang &amp; Bantuan
+                </Link>
+              </nav>
+              <div className="mobile-drawer-footer">
+                {currentUser ? (
+                  <>
+                    <Link to="/akun" className="btn btn-outline btn-sm" style={{ flex: 1 }}>
+                      <UserIcon size={15} aria-hidden="true" /> {currentUser.name.split(" ")[0]}
                     </Link>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="btn btn-primary btn-sm" style={{ flex: 1 }}>
-                    Masuk Akun
-                  </Link>
-                  <Link to="/daftar" className="btn btn-outline btn-sm" style={{ flex: 1 }}>
-                    Daftar
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        )}
+                    {currentUser.role === "admin" && (
+                      <Link to="/admin" className="btn btn-primary btn-sm" style={{ flex: 1 }}>
+                        Panel Admin
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="btn btn-primary btn-sm" style={{ flex: 1 }}>
+                      Masuk Akun
+                    </Link>
+                    <Link to="/daftar" className="btn btn-outline btn-sm" style={{ flex: 1 }}>
+                      Daftar
+                    </Link>
+                  </>
+                )}
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main>{children}</main>
@@ -345,61 +394,70 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         <div className="drawer-body" id="drawer-body">
           {cartSummary.items.length > 0 ? (
-            cartSummary.items.map((item) => (
-              <div key={item.key} className="drawer-item-row">
-                <img src={item.product.image_url} alt={item.product.name} className="drawer-item-thumb" />
-                <div style={{ minWidth: 0 }}>
-                  <Link
-                    to={`/produk/${item.product.slug}`}
-                    onClick={() => setCartOpen(false)}
-                    style={{ fontWeight: 800, fontSize: 14, display: "block", color: "var(--ink)" }}
-                  >
-                    {item.product.name}
-                  </Link>
-                  {item.variant_label && (
-                    <div className="mini-note">{item.variant_label}</div>
-                  )}
-                  <div style={{ fontWeight: 800, color: "var(--navy-title)", margin: "4px 0" }}>
-                    {formatRupiah(item.unit_price)}
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div className="qty-stepper">
+            <AnimatePresence initial={false}>
+              {cartSummary.items.map((item) => (
+                <m.div
+                  key={item.key}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}
+                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  className="drawer-item-row"
+                >
+                  <img src={item.product.image_url} alt={item.product.name} className="drawer-item-thumb" />
+                  <div style={{ minWidth: 0 }}>
+                    <Link
+                      to={`/produk/${item.product.slug}`}
+                      onClick={() => setCartOpen(false)}
+                      style={{ fontWeight: 800, fontSize: 14, display: "block", color: "var(--ink)" }}
+                    >
+                      {item.product.name}
+                    </Link>
+                    {item.variant_label && (
+                      <div className="mini-note">{item.variant_label}</div>
+                    )}
+                    <div style={{ fontWeight: 800, color: "var(--navy-title)", margin: "4px 0" }}>
+                      {formatRupiah(item.unit_price)}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <div className="qty-stepper">
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(item.key, item.quantity - 1)}
+                          style={{ height: 28, width: 28 }}
+                          aria-label="Kurangi jumlah"
+                        >
+                          -
+                        </button>
+                        <input type="text" readOnly value={item.quantity} style={{ height: 28, width: 34 }} />
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(item.key, Math.min(item.available_stock, item.quantity + 1))}
+                          style={{ height: 28, width: 28 }}
+                          aria-label="Tambah jumlah"
+                        >
+                          +
+                        </button>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => updateCartQty(item.key, item.quantity - 1)}
-                        style={{ height: 28, width: 28 }}
-                        aria-label="Kurangi jumlah"
+                        onClick={() => removeFromCart(item.key)}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "var(--danger)",
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
                       >
-                        -
-                      </button>
-                      <input type="text" readOnly value={item.quantity} style={{ height: 28, width: 34 }} />
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.key, Math.min(item.available_stock, item.quantity + 1))}
-                        style={{ height: 28, width: 28 }}
-                        aria-label="Tambah jumlah"
-                      >
-                        +
+                        Hapus
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(item.key)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        color: "var(--danger)",
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                      }}
-                    >
-                      Hapus
-                    </button>
                   </div>
-                </div>
-              </div>
-            ))
+                </m.div>
+              ))}
+            </AnimatePresence>
           ) : (
             <div style={{ textAlign: "center", padding: "40px 16px", color: "var(--muted)" }}>
               <div style={{ display: "grid", placeItems: "center", marginBottom: 12, color: "var(--ink)" }}>
@@ -442,16 +500,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Toasts */}
       <div id="toast-container" className="toast-container no-print">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className="toast"
-            onClick={() => dismissToast(t.id)}
-            style={{ cursor: "pointer" }}
-          >
-            <span>{t.message}</span>
-          </div>
-        ))}
+        <AnimatePresence initial={false}>
+          {toasts.map((t) => (
+            <m.div
+              key={t.id}
+              initial={{ opacity: 0, y: 16, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -24, scale: 0.94, transition: { duration: 0.16 } }}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+              className={`toast ${t.tone === "error" ? "error" : t.tone === "success" ? "success" : ""}`}
+              onClick={() => dismissToast(t.id)}
+              style={{ cursor: "pointer", pointerEvents: "auto" }}
+            >
+              <span>{t.message}</span>
+            </m.div>
+          ))}
+        </AnimatePresence>
       </div>
 
       {/* Fixed Mobile Bottom Parchment Dock */}
@@ -485,7 +549,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           style={{ position: "relative" }}
         >
           <ShoppingCart size={18} aria-hidden="true" />
-          <span className="mobile-cart-badge">{cartSummary.total_qty}</span>
+          <m.span
+            key={cartSummary.total_qty}
+            initial={{ scale: 0.72 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 520, damping: 22 }}
+            className="mobile-cart-badge"
+          >
+            {cartSummary.total_qty}
+          </m.span>
           <span>Keranjang</span>
         </button>
         <Link
@@ -503,7 +575,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div>
               <div className="footer-brand">
                 <span className="footer-brand-mark-wrap">
-                  <img src="/images/logo-bem-ssmi.svg" alt="Logo BEM SSMI" className="footer-brand-mark" />
+                  <img src={bemLogo} alt="Logo BEM SSMI" className="footer-brand-mark" />
                 </span>
                 <h4 className="footer-brand-name">{db.settings.store_name}</h4>
               </div>
@@ -558,7 +630,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="footer-bottom">
             <span>&copy; 2026 {db.settings.store_name} • SSMI Melesat</span>
-            <span>Pembayaran via DOKU: Virtual Account, QRIS, E-Wallet &amp; Kartu</span>
+            <span>Pembayaran tersedia: QRIS DOKU (Bank VA &amp; Ekspedisi belum tersedia)</span>
           </div>
         </div>
       </footer>

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { LazyMotion, MotionConfig, domAnimation, m } from "motion/react";
 import { Layout } from "@/components/Layout";
 import { StoreProvider } from "@/lib/store";
 import { AboutPage } from "@/pages/AboutPage";
@@ -39,23 +40,30 @@ function StorefrontRoutes() {
 
   return (
     <Layout>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/katalog" element={<CatalogPage />} />
-        <Route path="/produk/:slug" element={<ProductDetailPage />} />
-        <Route path="/keranjang" element={<CartPage />} />
-        <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/doku-simulator/:invoiceNumber" element={<DokuSimulatorPage />} />
-        <Route path="/pembayaran/status/:invoiceNumber" element={<PaymentStatusPage />} />
-        <Route path="/invoice/:invoiceNumber" element={<InvoicePage />} />
-        <Route path="/lacak-pesanan" element={<TrackOrderPage />} />
-        <Route path="/tentang" element={<AboutPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/daftar" element={<RegisterPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/akun" element={<AccountPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      <m.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/katalog" element={<CatalogPage />} />
+          <Route path="/produk/:slug" element={<ProductDetailPage />} />
+          <Route path="/keranjang" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/doku-simulator/:invoiceNumber" element={<DokuSimulatorPage />} />
+          <Route path="/pembayaran/status/:invoiceNumber" element={<PaymentStatusPage />} />
+          <Route path="/invoice/:invoiceNumber" element={<InvoicePage />} />
+          <Route path="/lacak-pesanan" element={<TrackOrderPage />} />
+          <Route path="/tentang" element={<AboutPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/daftar" element={<RegisterPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/akun" element={<AccountPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </m.div>
     </Layout>
   );
 }
@@ -63,10 +71,14 @@ function StorefrontRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <StoreProvider>
-        <ScrollToTop />
-        <StorefrontRoutes />
-      </StoreProvider>
+      <LazyMotion features={domAnimation}>
+        <MotionConfig reducedMotion="user">
+          <StoreProvider>
+            <ScrollToTop />
+            <StorefrontRoutes />
+          </StoreProvider>
+        </MotionConfig>
+      </LazyMotion>
     </BrowserRouter>
   );
 }

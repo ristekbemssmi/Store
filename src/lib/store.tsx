@@ -23,10 +23,10 @@ import type {
   Voucher,
 } from "@/types";
 
-const DB_KEY = "bem_ssmi_store_db_v2";
-const CART_KEY = "bem_ssmi_cart_v2";
-const WISH_KEY = "bem_ssmi_wishlist_v2";
-const AUTH_KEY = "bem_ssmi_auth_user_id_v2";
+const DB_KEY = "bem_ssmi_store_db_v3";
+const CART_KEY = "bem_ssmi_cart_v3";
+const WISH_KEY = "bem_ssmi_wishlist_v3";
+const AUTH_KEY = "bem_ssmi_auth_user_id_v3";
 
 function nowSql(offsetMinutes = 0): string {
   const d = new Date(Date.now() + offsetMinutes * 60000);
@@ -530,8 +530,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         input.courier_service,
         cartSummary.subtotal,
       );
-      if (!rate) {
-        return { ok: false, message: "Pilih layanan pengiriman yang valid terlebih dahulu." };
+      if (!rate || !rate.available) {
+        return {
+          ok: false,
+          message: "Layanan pengiriman ekspedisi belum tersedia. Pilih Ambil di Sekretariat BEM SSMI.",
+        };
+      }
+      if (input.payment_method_pref && input.payment_method_pref !== "QRIS") {
+        return {
+          ok: false,
+          message: "Metode pembayaran tersebut belum tersedia. Gunakan QRIS DOKU.",
+        };
       }
 
       let discount = 0;
@@ -574,8 +583,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         discount_amount: discount,
         voucher_code: appliedVoucherCode,
         total_amount: totalAmount,
-        payment_method_pref: input.payment_method_pref || "ALL",
-        payment_channel: input.payment_method_pref || "VIRTUAL_ACCOUNT_BCA",
+        payment_method_pref: "QRIS",
+        payment_channel: "QRIS",
         status: "pending_payment",
         notes: input.notes.trim(),
         created_at: timestampStr,
@@ -595,10 +604,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       };
 
       const txId = Math.max(0, ...db.doku_txs.map((t) => t.id)) + 1;
-      const prefChannel =
-        input.payment_method_pref && input.payment_method_pref !== "ALL"
-          ? input.payment_method_pref
-          : "VIRTUAL_ACCOUNT_BCA";
+      const prefChannel = "QRIS";
       const dokuUuid = `SIM-${crypto?.randomUUID ? crypto.randomUUID().slice(0, 12) : Date.now()}`;
       const newTx: DokuTransaction = {
         id: txId,

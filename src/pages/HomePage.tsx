@@ -13,10 +13,10 @@ import {
   Ticket,
   Zap,
 } from "lucide-react";
+import { m } from "motion/react";
 import { Link } from "react-router-dom";
 import { ProductCard } from "@/components/ProductCard";
 import BemStorefrontHero, { type HeroFeaturedProduct } from "@/components/ui/bem-storefront-hero";
-import { formatRupiah } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
 const CAT_ICONS: Record<string, React.ReactNode> = {
@@ -29,7 +29,7 @@ const CAT_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function HomePage() {
-  const { db, pushToast } = useStore();
+  const { db } = useStore();
   const activeProducts = useMemo(() => db.products.filter((p) => p.is_active), [db.products]);
 
   const flashProducts = useMemo(
@@ -111,20 +111,22 @@ export function HomePage() {
     return () => window.clearInterval(t);
   }, [db.settings.flash_sale_end]);
 
-  const copyVoucher = (code: string) => {
-    navigator.clipboard?.writeText(code).catch(() => {});
-    pushToast(`Kode ${code} disalin`, "success");
-  };
-
   return (
     <>
       <BemStorefrontHero
         storeName={db.settings.store_name || "BEM SSMI Official Store"}
         products={heroProducts}
-        promoCode={db.vouchers[0]?.code || "BEMSSMI10"}
+        promoCode=""
       />
 
-      <section className="section" id="kategori">
+      <m.section
+        className="section"
+        id="kategori"
+        initial={{ opacity: 0, y: 14 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.08 }}
+        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+      >
         <div className="container">
           <div className="section-head">
             <h2 className="section-title">
@@ -149,10 +151,17 @@ export function HomePage() {
             })}
           </div>
         </div>
-      </section>
+      </m.section>
 
       {flashProducts.length > 0 && (
-        <section className="section" id="flash-sale">
+        <m.section
+          className="section"
+          id="flash-sale"
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.08 }}
+          transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="container">
             <div className="section-head">
               <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -173,10 +182,17 @@ export function HomePage() {
               ))}
             </div>
           </div>
-        </section>
+        </m.section>
       )}
 
-      <section className="section" id="terlaris">
+      <m.section
+        className="section"
+        id="terlaris"
+        initial={{ opacity: 0, y: 14 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.08 }}
+        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+      >
         <div className="container">
           <div className="section-head">
             <h2 className="section-title">
@@ -192,52 +208,16 @@ export function HomePage() {
             ))}
           </div>
         </div>
-      </section>
+      </m.section>
 
-      {db.vouchers.length > 0 && (
-        <section className="section" id="voucher">
-          <div className="container">
-            <div className="card voucher-section">
-              <span className="voucher-tape-left" aria-hidden="true" />
-              <span className="voucher-tape-right" aria-hidden="true" />
-              <div className="section-head" style={{ marginBottom: 16 }}>
-                <div>
-                  <h2 className="card-heading" style={{ marginBottom: 4, fontSize: 20 }}>
-                    <Ticket size={20} aria-hidden="true" /> Voucher &amp; Kupon Promo Aktif
-                  </h2>
-                  <p className="mini-note" style={{ margin: 0 }}>
-                    Salin kode di bawah dan pakai saat checkout.
-                  </p>
-                </div>
-              </div>
-              <div className="voucher-grid">
-                {db.vouchers
-                  .filter((v) => v.is_active)
-                  .map((v) => (
-                    <div key={v.id} className="voucher-tile">
-                      <div style={{ minWidth: 0 }}>
-                        <div className="voucher-code">{v.code}</div>
-                        <div style={{ fontSize: 13.5, fontWeight: 700, margin: "4px 0 2px", color: "var(--ink)" }}>
-                          {v.title}
-                        </div>
-                        <div className="mini-note">Min. belanja {formatRupiah(v.min_purchase)}</div>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => copyVoucher(v.code)}
-                      >
-                        Salin
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className="section" id="terbaru">
+      <m.section
+        className="section"
+        id="terbaru"
+        initial={{ opacity: 0, y: 14 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.08 }}
+        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+      >
         <div className="container">
           <div className="section-head">
             <h2 className="section-title">
@@ -253,10 +233,17 @@ export function HomePage() {
             ))}
           </div>
         </div>
-      </section>
+      </m.section>
 
       {latestReviews.length > 0 && (
-        <section className="section" id="ulasan">
+        <m.section
+          className="section"
+          id="ulasan"
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.08 }}
+          transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="container">
             <div className="section-head">
               <h2 className="section-title">
@@ -297,7 +284,7 @@ export function HomePage() {
               ))}
             </div>
           </div>
-        </section>
+        </m.section>
       )}
     </>
   );

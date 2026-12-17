@@ -4,10 +4,22 @@ import BemAdminDashboard, {
   type BemDashboardPayload,
   type BemOrder,
   type BemOrderStatus,
+  type BemProductDraft,
   type BemScope,
   type BemScopeKpi,
+  type BemVoucherDraft,
 } from "@/components/ui/bem-admin-dashboard";
 import { useStore } from "@/lib/store";
+
+function slugifyProduct(name: string): string {
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+  return `${base || "produk-bem-ssmi"}-${Date.now().toString(36).slice(-4)}`;
+}
 
 export function AdminPage() {
   const {
@@ -15,6 +27,8 @@ export function AdminPage() {
     currentUser,
     updateOrderStatus,
     toggleProductField,
+    upsertProduct,
+    saveVoucher,
     updateSettings,
     resetDemoData,
     logout,
@@ -38,11 +52,14 @@ export function AdminPage() {
         0,
       );
       const paidRate = scoped.length > 0 ? paid.length / scoped.length : 1;
-      const bars = scoped.slice(0, 8).map((o) => Math.max(15, Math.min(100, Math.round(o.total_amount / 4000))));
+      const bars = scoped
+        .slice(0, 8)
+        .map((o) => Math.max(15, Math.min(100, Math.round(o.total_amount / 4000))));
       while (bars.length < 8) bars.push(35 + bars.length * 6);
 
+      const activeTotal = scoped.reduce((acc, o) => acc + o.total_amount, 0);
       return {
-        active_sales: scoped.length,
+        active_sales: activeTotal,
         active_delta: 0.14,
         revenue,
         revenue_delta: 0.18,
@@ -57,16 +74,16 @@ export function AdminPage() {
           scope === "pickup"
             ? "Ambil di Sekretariat"
             : scope === "online"
-              ? "Ekspedisi Indonesia"
+              ? "Ekspedisi (Segera)"
               : "Performa Toko BEM SSMI",
         note_body:
-          "Checkout QRIS dan Virtual Account DOKU aktif 24 jam dengan pembaruan stok otomatis.",
+          "Pembayaran QRIS DOKU dan pengambilan langsung di Sekretariat BEM SSMI Lt. 2.",
         eq_bars: bars,
       };
     };
 
     const labels = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-    const baseRevAll = [185000, 290000, 145000, 320000, 240000, 410000, 564600];
+    const baseRevAll = [185000, 290000, 145000, 320000, 240000, 410000, 536600];
     const paidOrdersAll = orders.filter((o) => paidStatuses.has(o.status));
     const currentTotal = paidOrdersAll.reduce((acc, o) => acc + o.total_amount, 0);
     baseRevAll[6] = Math.max(195000, currentTotal);
@@ -76,14 +93,14 @@ export function AdminPage() {
         ? paidOrdersAll
             .filter((o) => o.channel === "online")
             .reduce((acc, o) => acc + o.total_amount, 0)
-        : Math.round(v * 0.72),
+        : Math.round(v * 0.2),
     );
     const revPickup = baseRevAll.map((v, idx) =>
       idx === 6
         ? paidOrdersAll
             .filter((o) => o.channel === "pickup")
             .reduce((acc, o) => acc + o.total_amount, 0)
-        : Math.round(v * 0.28),
+        : Math.round(v * 0.8),
     );
 
     const heatAll = [
@@ -113,7 +130,7 @@ export function AdminPage() {
       },
       owner: {
         name: currentUser?.name || "Admin BEM SSMI",
-        email: currentUser?.email || "admin@bemssmi.id",
+        email: currentUser?.email || "admin@bemssmi.com",
       },
       counts: {
         total_orders: orders.length,
@@ -134,13 +151,13 @@ export function AdminPage() {
         online: revOnline,
         pickup: revPickup,
         orders_all: [2, 3, 2, 4, 3, 5, Math.max(1, orders.length)],
-        orders_online: [1, 2, 2, 3, 2, 4, Math.max(1, onlineCount)],
-        orders_pickup: [1, 1, 0, 1, 1, 1, Math.max(0, pickupCount)],
+        orders_online: [0, 1, 0, 1, 1, 1, onlineCount],
+        orders_pickup: [2, 2, 2, 3, 2, 4, Math.max(1, pickupCount)],
       },
       heatmap: {
         all: heatAll,
-        online: heatAll.map((r) => r.map((n) => Math.max(0, n - 1))),
-        pickup: heatAll.map((r) => r.map((n) => Math.max(0, Math.floor(n / 2)))),
+        online: heatAll.map((r) => r.map((n) => Math.max(0, Math.floor(n / 3)))),
+        pickup: heatAll.map((r) => r.map((n) => Math.max(0, n))),
       },
       channel_split: {
         all: {
@@ -148,36 +165,38 @@ export function AdminPage() {
           delta: 0.12,
           label: "Distribusi Kanal",
           parts: [
-            { label: "Kurir Online", value: onlineCount },
             { label: "Ambil Sekretariat", value: pickupCount },
+            { label: "Ekspedisi (Segera)", value: onlineCount },
           ],
         },
         online: {
           total: onlineCount,
-          delta: 0.15,
+          delta: 0,
           label: "Ekspedisi",
-          parts: [
-            { label: "JNE / J&T / SiCepat", value: onlineCount },
-            { label: "Instan / Reguler", value: Math.max(0, onlineCount - 1) },
-          ],
+          parts: [{ label: "Belum Tersedia", value: onlineCount }],
         },
         pickup: {
           total: pickupCount,
-          delta: 0.08,
+          delta: 0.15,
           label: "Sekretariat BEM",
           parts: [
-            { label: "Sudah Diambil / Lunas", value: pickupCount },
+            { label: "Diambil / Siap", value: pickupCount },
             { label: "Menunggu", value: 0 },
           ],
         },
       },
       orders,
+      categories: db.categories.map((c) => ({ id: c.id, name: c.name })),
       products: db.products.map((p) => ({
         id: p.id,
+        category_id: p.category_id,
         sku: p.sku,
         name: p.name,
         slug: p.slug,
         category_name: p.category_name,
+        short_desc: p.short_desc,
+        description: p.description,
+        weight_grams: p.weight_grams,
         price: p.price,
         compare_at_price: p.compare_at_price,
         stock: p.stock,
@@ -225,6 +244,119 @@ export function AdminPage() {
     return <Navigate to="/login?next=/admin" replace />;
   }
 
+  const handleSaveProduct = (draft: BemProductDraft) => {
+    const category =
+      db.categories.find((c) => c.id === draft.category_id) || db.categories[0];
+
+    if (draft.id) {
+      const existing = db.products.find((p) => p.id === draft.id);
+      if (!existing) return;
+      upsertProduct({
+        ...existing,
+        id: existing.id,
+        category_id: category.id,
+        category_name: category.name,
+        category_slug: category.slug,
+        name: draft.name,
+        sku: draft.sku,
+        price: draft.price,
+        compare_at_price: draft.compare_at_price,
+        stock: draft.stock,
+        weight_grams: draft.weight_grams,
+        image_url: draft.image_url,
+        short_desc: draft.short_desc,
+        description: draft.description,
+        is_active: draft.is_active,
+        is_flash_sale: draft.is_flash_sale,
+        images: existing.images.length
+          ? existing.images.map((im, idx) =>
+              idx === 0 ? { ...im, image_url: draft.image_url, alt_text: draft.name } : im,
+            )
+          : [
+              {
+                id: 1,
+                product_id: existing.id,
+                image_url: draft.image_url,
+                alt_text: draft.name,
+                sort_order: 0,
+                is_primary: true,
+              },
+            ],
+      });
+      return;
+    }
+
+    const optionList = draft.variant_values
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const perVarStock = optionList.length
+      ? Math.max(1, Math.floor(draft.stock / optionList.length))
+      : draft.stock;
+
+    upsertProduct({
+      category_id: category.id,
+      category_name: category.name,
+      category_slug: category.slug,
+      sku: draft.sku,
+      name: draft.name,
+      slug: slugifyProduct(draft.name),
+      short_desc: draft.short_desc,
+      description: draft.description,
+      specs: { Kategori: category.name, Status: "Produk Resmi BEM SSMI" },
+      price: draft.price,
+      compare_at_price: draft.compare_at_price,
+      cost_price: Math.round(draft.price * 0.65),
+      weight_grams: draft.weight_grams,
+      stock: optionList.length ? perVarStock * optionList.length : draft.stock,
+      sold_count: 0,
+      rating_avg: 5.0,
+      review_count: 0,
+      image_url: draft.image_url,
+      is_featured: true,
+      is_flash_sale: draft.is_flash_sale,
+      is_active: draft.is_active,
+      images: [
+        {
+          id: 1,
+          product_id: 0,
+          image_url: draft.image_url,
+          alt_text: draft.name,
+          sort_order: 0,
+          is_primary: true,
+        },
+      ],
+      variants:
+        draft.variant_name && optionList.length
+          ? optionList.map((val, idx) => ({
+              id: Date.now() + idx,
+              product_id: 0,
+              variant_name: draft.variant_name,
+              variant_value: val,
+              sku: `${draft.sku}-${idx + 1}`,
+              price_diff: 0,
+              stock: perVarStock,
+              is_active: true,
+            }))
+          : [],
+      reviews: [],
+    });
+  };
+
+  const handleSaveVoucher = (draft: BemVoucherDraft) => {
+    saveVoucher({
+      code: draft.code,
+      title: draft.title,
+      discount_type: draft.discount_type,
+      discount_value: draft.discount_value,
+      min_purchase: draft.min_purchase,
+      max_discount: draft.discount_type === "percent" ? 50000 : null,
+      usage_limit: 100,
+      used_count: 0,
+      is_active: true,
+    });
+  };
+
   return (
     <BemAdminDashboard
       initialData={payload}
@@ -232,6 +364,8 @@ export function AdminPage() {
         updateOrderStatus(invoice, data.status, data.tracking_number, data.notes)
       }
       onToggleProduct={(id, field) => toggleProductField(id, field)}
+      onSaveProduct={handleSaveProduct}
+      onSaveVoucher={handleSaveVoucher}
       onSaveStore={(patch) =>
         updateSettings({
           ...(patch.name !== undefined ? { store_name: patch.name } : {}),

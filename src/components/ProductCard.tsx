@@ -1,4 +1,5 @@
 import { Heart, Star, Zap } from "lucide-react";
+import { m } from "motion/react";
 import { Link } from "react-router-dom";
 import { discountPercent, formatRupiah } from "@/lib/format";
 import { useStore } from "@/lib/store";
@@ -30,11 +31,19 @@ export function ProductCard({ product }: { product: Product }) {
           title="Simpan ke wishlist"
           aria-label="Simpan ke wishlist"
         >
-          <Heart
-            size={16}
-            fill={wishlisted ? "currentColor" : "none"}
-            aria-hidden="true"
-          />
+          <m.span
+            key={String(wishlisted)}
+            initial={{ scale: wishlisted ? 0.65 : 0.85 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 540, damping: 18 }}
+            style={{ display: "inline-flex" }}
+          >
+            <Heart
+              size={16}
+              fill={wishlisted ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
+          </m.span>
         </button>
       </div>
 

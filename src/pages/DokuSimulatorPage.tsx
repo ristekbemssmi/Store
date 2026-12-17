@@ -1,18 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Clock, FlaskConical, KeyRound, X } from "lucide-react";
+import { CheckCircle2, Clock, QrCode, X } from "lucide-react";
 import QRCode from "qrcode";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { generateVaNumber } from "@/lib/doku";
 import { formatRupiah } from "@/lib/format";
 import { useStore } from "@/lib/store";
-
-const VA_CHANNELS = [
-  "VIRTUAL_ACCOUNT_BCA",
-  "VIRTUAL_ACCOUNT_BANK_MANDIRI",
-  "VIRTUAL_ACCOUNT_BNI",
-  "VIRTUAL_ACCOUNT_BRI",
-  "ONLINE_TO_OFFLINE_ALFA",
-];
 
 export function DokuSimulatorPage() {
   const { invoiceNumber } = useParams<{ invoiceNumber: string }>();
@@ -28,11 +19,6 @@ export function DokuSimulatorPage() {
     [db.doku_txs, invoiceNumber],
   );
 
-  const [channel, setChannel] = useState(
-    order?.payment_method_pref && order.payment_method_pref !== "ALL"
-      ? order.payment_method_pref
-      : "QRIS",
-  );
   const [qrisDataUrl, setQrisDataUrl] = useState("");
 
   useEffect(() => {
@@ -59,24 +45,17 @@ export function DokuSimulatorPage() {
     );
   }
 
-  const handleSimulate = (outcome: "SUCCESS" | "FAILED" | "EXPIRED") => {
-    const res = settleDokuPayment(order.invoice_number, channel, outcome);
+  const handleConfirmQris = (outcome: "SUCCESS" | "FAILED" | "EXPIRED") => {
+    const res = settleDokuPayment(order.invoice_number, "QRIS", outcome);
     if (res.ok) {
       navigate(`/pembayaran/status/${order.invoice_number}`);
     }
   };
 
   return (
-    <div className="container" style={{ padding: "28px 20px 54px", maxWidth: 960 }}>
-      <div className="alert alert-warning" style={{ marginBottom: 18 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <FlaskConical size={16} aria-hidden="true" />{" "}
-          <strong>DOKU Checkout Simulator Mode</strong> — simulasi pembayaran dengan verifikasi
-          signature <code>HMACSHA256</code>.
-        </span>
-      </div>
-
-      <div className="checkout-grid" style={{ paddingTop: 0 }}>
+    <div className="container page-shell" style={{ maxWidth: 1080 }}>
+      <div className="checkout-grid" style={{ paddingTop: 4 }}>
+        {/* Left: QRIS Scan Card Directly on Top */}
         <div className="card">
           <div
             style={{
@@ -85,8 +64,9 @@ export function DokuSimulatorPage() {
               justifyContent: "space-between",
               paddingBottom: 16,
               borderBottom: "2px dashed rgba(35,48,61,0.22)",
-              marginBottom: 16,
+              marginBottom: 18,
               gap: 12,
+              flexWrap: "wrap",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -100,173 +80,129 @@ export function DokuSimulatorPage() {
                   fontSize: 15,
                   padding: "8px 14px",
                   borderRadius: 8,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
                 }}
               >
-                DOKU
+                <QrCode size={16} aria-hidden="true" /> DOKU QRIS
               </div>
               <div>
-                <div style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 16, color: "var(--ink)" }}>
+                <div
+                  style={{
+                    fontFamily: "var(--font-heading)",
+                    fontWeight: 700,
+                    fontSize: 16,
+                    color: "var(--ink)",
+                  }}
+                >
                   {db.settings.store_name}
                 </div>
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                  Client-Id: <code>{db.settings.doku_client_id || "BRN-BEM-SSMI-SIM"}</code>
+                <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
+                  Metode dipilih: <strong>QRIS DOKU</strong>
                 </div>
               </div>
             </div>
             <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div className="info-label">Total bayar</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: "var(--ink)", whiteSpace: "nowrap" }}>
+              <div className="info-label">Total Bayar</div>
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 800,
+                  color: "var(--ink)",
+                  whiteSpace: "nowrap",
+                }}
+              >
                 {formatRupiah(order.total_amount)}
               </div>
             </div>
           </div>
 
-          <h3 className="card-heading" style={{ margin: "0 0 12px" }}>
-            Pilih Kanal Pembayaran
-          </h3>
-
-          <div style={{ display: "grid", gap: 10, marginBottom: 20 }}>
-            <label className={`radio-card ${channel === "QRIS" ? "selected" : ""}`}>
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <input
-                  type="radio"
-                  name="payment_method"
-                  checked={channel === "QRIS"}
-                  onChange={() => setChannel("QRIS")}
-                />
-                <div>
-                  <strong>QRIS (Instan Semua E-Wallet &amp; Mobile Banking)</strong>
-                  <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    GoPay, OVO, DANA, ShopeePay, BCA Mobile, Livin', BRImo
-                  </div>
-                </div>
-              </div>
-              <span className="badge badge-brand">Instan</span>
-            </label>
-
-            {VA_CHANNELS.map((code) => {
-              const va = generateVaNumber(order.invoice_number, code);
-              const label = code
-                .replace("VIRTUAL_ACCOUNT_BANK_", "Virtual Account ")
-                .replace("VIRTUAL_ACCOUNT_", "Virtual Account ")
-                .replace("ONLINE_TO_OFFLINE_ALFA", "Alfamart / Gerai Retail");
-              return (
-                <label key={code} className={`radio-card ${channel === code ? "selected" : ""}`}>
-                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    <input
-                      type="radio"
-                      name="payment_method"
-                      checked={channel === code}
-                      onChange={() => setChannel(code)}
-                    />
-                    <div>
-                      <strong>{label}</strong>
-                      <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                        Nomor Bayar: <code>{va}</code>
-                      </div>
-                    </div>
-                  </div>
-                  <span className="badge badge-slate">VA / Kode</span>
-                </label>
-              );
-            })}
-
-            <label className={`radio-card ${channel === "EMONEY_OVO" ? "selected" : ""}`}>
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <input
-                  type="radio"
-                  name="payment_method"
-                  checked={channel === "EMONEY_OVO"}
-                  onChange={() => setChannel("EMONEY_OVO")}
-                />
-                <div>
-                  <strong>OVO / DANA / ShopeePay E-Wallet</strong>
-                  <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    Notifikasi langsung ke aplikasi dompet digital
-                  </div>
-                </div>
-              </div>
-            </label>
-
-            <label className={`radio-card ${channel === "CREDIT_CARD" ? "selected" : ""}`}>
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <input
-                  type="radio"
-                  name="payment_method"
-                  checked={channel === "CREDIT_CARD"}
-                  onChange={() => setChannel("CREDIT_CARD")}
-                />
-                <div>
-                  <strong>Kartu Kredit / Debit (Visa / Mastercard)</strong>
-                  <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    3D Secure Sandbox Verification
-                  </div>
-                </div>
-              </div>
-            </label>
-          </div>
-
-          {channel === "QRIS" && (
-            <div className="soft-panel" style={{ textAlign: "center", marginBottom: 16 }}>
-              <div style={{ fontFamily: "var(--font-heading)", fontWeight: 700, marginBottom: 8, color: "var(--ink)" }}>
-                Scan QRIS Pembayaran DOKU
-              </div>
-              {qrisDataUrl && (
-                <img
-                  src={qrisDataUrl}
-                  alt={`QRIS ${order.invoice_number}`}
-                  style={{
-                    width: 190,
-                    height: 190,
-                    margin: "0 auto 10px",
-                    borderRadius: 10,
-                    border: "2px solid var(--border-ink)",
-                    background: "#ffffff",
-                    padding: 6,
-                  }}
-                />
-              )}
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                NMID: ID102003004050 • {db.settings.store_name}
-              </div>
+          <div
+            className="soft-panel"
+            style={{
+              textAlign: "center",
+              padding: "24px 20px",
+              marginBottom: 18,
+              background: "var(--cream)",
+            }}
+          >
+            <span className="badge badge-green" style={{ marginBottom: 10 }}>
+              Siap Dipindai · Semua E-Wallet &amp; Mobile Banking
+            </span>
+            <h2
+              style={{
+                fontFamily: "var(--font-heading)",
+                fontSize: 19,
+                margin: "0 0 14px",
+                color: "var(--ink)",
+              }}
+            >
+              Scan QRIS DOKU untuk Membayar
+            </h2>
+            {qrisDataUrl && (
+              <img
+                src={qrisDataUrl}
+                alt={`QRIS ${order.invoice_number}`}
+                style={{
+                  width: "min(220px, 60vw)",
+                  height: "min(220px, 60vw)",
+                  margin: "0 auto 12px",
+                  borderRadius: 12,
+                  border: "2.5px solid var(--border-ink)",
+                  background: "#ffffff",
+                  padding: 8,
+                  boxShadow: "0 4px 0 var(--ocean-shadow)",
+                }}
+              />
+            )}
+            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>
+              NMID: ID102003004050 • {db.settings.store_name}
             </div>
-          )}
+            <div className="mini-note" style={{ marginTop: 4 }}>
+              Mendukung GoPay, OVO, DANA, ShopeePay, BCA Mobile, Livin&apos;, BRImo
+            </div>
+          </div>
 
           {order.status === "pending_payment" ? (
             <div style={{ display: "grid", gap: 10 }}>
               <button
                 type="button"
                 className="btn btn-primary btn-lg btn-block"
-                onClick={() => handleSimulate("SUCCESS")}
+                onClick={() => handleConfirmQris("SUCCESS")}
               >
-                <CheckCircle2 size={18} aria-hidden="true" /> Simulasikan Pembayaran Berhasil
+                <CheckCircle2 size={18} aria-hidden="true" /> Konfirmasi Pembayaran QRIS DOKU
               </button>
               <div className="grid-2">
                 <button
                   type="button"
                   className="btn btn-outline btn-block"
                   style={{ color: "var(--danger)" }}
-                  onClick={() => handleSimulate("FAILED")}
+                  onClick={() => handleConfirmQris("FAILED")}
                 >
-                  <X size={16} aria-hidden="true" /> Simulasikan Gagal
+                  <X size={16} aria-hidden="true" /> Batalkan Pembayaran
                 </button>
                 <button
                   type="button"
                   className="btn btn-outline btn-block"
-                  onClick={() => handleSimulate("EXPIRED")}
+                  onClick={() => handleConfirmQris("EXPIRED")}
                 >
-                  <Clock size={16} aria-hidden="true" /> Simulasikan Kedaluwarsa
+                  <Clock size={16} aria-hidden="true" /> Tandai Kedaluwarsa
                 </button>
               </div>
             </div>
           ) : (
-            <Link to={`/pembayaran/status/${order.invoice_number}`} className="btn btn-primary btn-block">
+            <Link
+              to={`/pembayaran/status/${order.invoice_number}`}
+              className="btn btn-primary btn-block"
+            >
               Lihat Status Pembayaran ({order.status.toUpperCase()})
             </Link>
           )}
         </div>
 
-        <aside style={{ display: "grid", gap: 16 }}>
+        {/* Right: Invoice Summary & Purchased Items */}
+        <aside className="summary-sticky" style={{ display: "grid", gap: 16 }}>
           <div className="card">
             <h3 className="card-heading">Rincian Tagihan</h3>
             <div className="summary-row">
@@ -278,9 +214,23 @@ export function DokuSimulatorPage() {
               <strong>{order.customer_name}</strong>
             </div>
             <div className="summary-row">
+              <span>Pengambilan</span>
+              <strong>Sekretariat BEM SSMI</strong>
+            </div>
+            <div className="summary-row">
+              <span>Metode Pembayaran</span>
+              <strong>QRIS DOKU</strong>
+            </div>
+            <div className="summary-row">
               <span>Batas Waktu</span>
               <strong>{dokuTx?.expired_at || "-"}</strong>
             </div>
+            {order.discount_amount > 0 && (
+              <div className="summary-row" style={{ color: "var(--forest-ok)" }}>
+                <span>Diskon ({order.voucher_code})</span>
+                <strong>−{formatRupiah(order.discount_amount)}</strong>
+              </div>
+            )}
             <div className="summary-row summary-total">
               <span>Total</span>
               <span style={{ color: "var(--ink)" }}>{formatRupiah(order.total_amount)}</span>
@@ -288,24 +238,23 @@ export function DokuSimulatorPage() {
           </div>
 
           <div className="card">
-            <h4 className="card-heading" style={{ fontSize: 15 }}>
-              <KeyRound size={16} aria-hidden="true" /> DOKU Checkout v1 Payload
-            </h4>
-            <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 0 }}>
-              Payload &amp; metadata Request-Id yang dibuat saat menginisiasi pembayaran:
-            </p>
-            <pre className="code-pre-box">
-              {JSON.stringify(
-                {
-                  "Request-Id": dokuTx?.request_id,
-                  Mode: (dokuTx?.mode || "simulator").toUpperCase(),
-                  Channel: channel,
-                  Amount: order.total_amount,
-                },
-                null,
-                2,
-              )}
-            </pre>
+            <h3 className="card-heading" style={{ fontSize: 15.5 }}>
+              Item Pesanan ({order.items.length})
+            </h3>
+            <div style={{ display: "grid", gap: 10 }}>
+              {order.items.map((it, idx) => (
+                <div key={idx} className="order-item-row">
+                  <div>
+                    <strong style={{ fontSize: 13.5 }}>{it.product_name}</strong>
+                    <div className="mini-note">
+                      {it.variant_label ? `${it.variant_label} • ` : ""}
+                      {it.quantity} × {formatRupiah(it.unit_price)}
+                    </div>
+                  </div>
+                  <strong>{formatRupiah(it.subtotal)}</strong>
+                </div>
+              ))}
+            </div>
           </div>
         </aside>
       </div>
